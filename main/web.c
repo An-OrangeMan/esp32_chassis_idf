@@ -59,6 +59,8 @@ void web_update(void)
 {
     command_t cmd;
     portENTER_CRITICAL(&mux);
+    /* A recovered link must never resume a pre-fault browser session. */
+    if (drive_fault()) remote_stop(&remote, remote.locked);
     bool have = remote_take(&remote, esp_timer_get_time(), &cmd);
     snapshot[0] = *drive_status(0);
     snapshot[1] = *drive_status(1);
@@ -197,6 +199,7 @@ static esp_err_t command(httpd_req_t *req)
     if (!parse_request(body, &token, &sequence, &cmd))
         return json(req, "400 Bad Request", "{\"error\":\"command\"}");
     portENTER_CRITICAL(&mux);
+    if (snapshot_fault) remote_stop(&remote, remote.locked);
     remote_result_t result = remote_submit(&remote, token, sequence, cmd, esp_timer_get_time());
     portEXIT_CRITICAL(&mux);
     switch (result) {

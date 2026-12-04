@@ -70,6 +70,9 @@ def main():
                  'long_dt', 'tiny_dt', 'invalid_lengths', 'wrong_mode',
                  'overtemperature', 'fault_latched', 'speed_encoding',
                  'voltage_alarm', 'mixed_voltage_alarm', 'corrupt_voltage_alarm']
+        tests.extend(['read_retry', 'communication_recovery', 'delayed_power',
+                      'unstable_recovery', 'recovery_rechecks_mode', 'recovery_zero_readback',
+                      'servo_error_latched', 'temperature_latched'])
         if (ROOT/'main/command.c').exists():
             tests.append('commands')
         tests.extend('remote_'+name for name in ['expiry','stop_order','latest','owner','estop','release','invalid','heartbeat'])

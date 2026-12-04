@@ -43,7 +43,7 @@ function render(){
   $('enable').textContent=mine?'结束遥控':blocked?'已被占用':'启用遥控';
   pad.setAttribute('aria-disabled',String(!mine));
   $('sessionTitle').textContent=notice||(mine?'遥控已就绪':latest?.fault?'底盘故障':blocked?'其他控制端正在使用':latest?.locked?'已急停':'底盘已连接');
-  $('sessionHint').textContent=mine?'按住摇杆开始移动':!online?'连接 chassis 热点后重试':latest?.fault?'请检查底盘，排除故障后复位':blocked?'结束其他控制连接后再启用':'点击启用遥控，接管底盘';
+  $('sessionHint').textContent=mine?'按住摇杆开始移动':!online?'连接 chassis 热点后重试':latest?.fault?(latest.fault&~3?'请检查底盘，排除故障后复位':'等待舵机通信稳定，恢复后可重新启用'):blocked?'结束其他控制连接后再启用':'点击启用遥控，接管底盘';
   $('hint').textContent=mine?'按住移动 · 松手停车':'先启用遥控，再按住摇杆';
 }
 async function send(command,urgent=false){
@@ -113,7 +113,8 @@ async function poll(){
   const observedToken=token;
   try{
     const response=await fetch('/api/status',{cache:'no-store',signal:AbortSignal.timeout(1200)});
-    if(!response.ok)throw new Error('status');latest=await response.json();online=true;
+    if(!response.ok)throw new Error('status');const previousFault=latest?.fault;latest=await response.json();online=true;
+    if(previousFault&&!latest.fault)notice='通信已恢复，请重新启用遥控';
     if(token&&token===observedToken&&(!latest.owner||latest.fault))release(latest.fault?'底盘故障，遥控已解除':'控制连接已失效');
     for(const side of ['left','right']){const s=latest[side];$(side+'State').textContent=s.valid?'通信正常':'通信异常';$(side+'State').className='wheel-status'+(s.valid?'':' alert');$(side+'Voltage').textContent=s.valid?(s.voltage/10).toFixed(1):'—';$(side+'Temp').textContent=s.valid?s.temperature:'—';$(side+'Position').textContent=s.valid?s.position:'—';$(side+'Speed').textContent=s.valid?s.speed:'—';}
     $('bench').hidden=!latest.bench;$('updated').textContent='实时更新';

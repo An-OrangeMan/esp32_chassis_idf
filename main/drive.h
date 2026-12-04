@@ -31,5 +31,6 @@ typedef struct {
     bool valid;
 } drive_status_t;
 const drive_status_t *drive_status(unsigned wheel); /* 0=left, 1=right */
-/* Latched faults (reset after fixing the cause): bit0/1 communication,
- * bit2/3 temperature, bit4/5 mode, bit6 UART write/torque readback. */
+/* bit0/1 transport: auto-recover after stable feedback and startup checks.
+ * Other faults require reset after repair: bit2/3 temperature, bit4/5 mode,
+ * bit6 UART/zero-speed/torque verification, bit7 fatal servo status. */

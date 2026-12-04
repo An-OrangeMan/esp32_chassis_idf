@@ -26,6 +26,9 @@
 /* All bus access is serialized in app_main. No other task may use this driver. */
 #define RESPONSE_TIMEOUT_US 20000
 #define MAX_READ_DATA 26
+static servo_read_error_t read_error;
+
+servo_read_error_t servo_last_read_error(void) { return read_error; }
 
 void servo_init(void)
 {
@@ -71,12 +74,13 @@ int servo_write(uint8_t id, uint8_t addr, const uint8_t *data, uint8_t n)
 }
 
 /* 读 n 字节，成功返回 n，失败返回 0 */
-int servo_read(uint8_t id, uint8_t addr, uint8_t n, uint8_t *out)
+static int read_once(uint8_t id, uint8_t addr, uint8_t n, uint8_t *out)
 {
     uint8_t frame[8];
     uint8_t buf[32];
     uint8_t sum;
     int got = 0;
+    read_error = SERVO_READ_IO;
     if (!out || n == 0 || n > MAX_READ_DATA || id >= 254) return 0;
 
     frame[0] = 0xFF;
@@ -96,6 +100,7 @@ int servo_read(uint8_t id, uint8_t addr, uint8_t n, uint8_t *out)
     /* 应答：FF FF ID LEN err [n 字节数据] CHK，LEN=n+2。
      * 写指令会回 ACK，可能残留在缓冲区里，所以扫描定位应答帧，而不是假定从第 0 字节开始。 */
     int64_t deadline = esp_timer_get_time() + RESPONSE_TIMEOUT_US;
+    read_error = SERVO_READ_TIMEOUT;
     while (esp_timer_get_time() < deadline) {
         /* Read a byte at a time: return as soon as a complete frame arrives,
          * without waiting for an arbitrary 32-byte buffer to fill. */
@@ -104,14 +109,14 @@ int servo_read(uint8_t id, uint8_t addr, uint8_t n, uint8_t *out)
             --got;
         }
         int count = uart_read_bytes(SERVO_UART, buf + got, 1, 1);
-        if (count < 0) return 0;
+        if (count < 0) { read_error = SERVO_READ_IO; return 0; }
         got += count;
         for (int i = 0; i + 6 + n <= got; i++) {
             if (buf[i] == 0xFF && buf[i + 1] == 0xFF &&
                 buf[i + 2] == id && buf[i + 3] == (uint8_t)(n + 2)) {
                 sum = 0;
                 for (int k = 2; k < n + 6; k++) sum += buf[i + k];
-                if (sum != 0xFF) continue;
+                if (sum != 0xFF) { read_error = SERVO_READ_CHECKSUM; continue; }
                 uint8_t fatal_status = buf[i + 4];
 #ifdef CONFIG_CHASSIS_ALLOW_VOLTAGE_ALARM
                 fatal_status &= (uint8_t)~0x01;
@@ -125,6 +130,7 @@ int servo_read(uint8_t id, uint8_t addr, uint8_t n, uint8_t *out)
                 }
 #endif
                 if (fatal_status != 0) {
+                    read_error = SERVO_READ_STATUS;
                     ESP_LOGW("servo", "id=%u status error=0x%02x", id, buf[i + 4]);
                     if (addr == SMS_ADDR_MAX_TEMP && n == 3) {
                         ESP_LOGW("servo", "id=%u configured temperature max=%u C, voltage min=%u max=%u (0.1V)",
@@ -137,11 +143,30 @@ int servo_read(uint8_t id, uint8_t addr, uint8_t n, uint8_t *out)
                     return 0;
                 }
                 memcpy(out, buf + i + 5, n);
+                read_error = SERVO_READ_OK;
                 return n;
             }
         }
     }
     return 0;
+}
+
+int servo_read(uint8_t id, uint8_t addr, uint8_t n, uint8_t *out)
+{
+    int result = read_once(id, addr, n, out);
+    if (result || (read_error != SERVO_READ_TIMEOUT && read_error != SERVO_READ_CHECKSUM))
+        return result;
+    /* One bounded retry for a lost/damaged response. Never mask a servo alarm. */
+    esp_rom_delay_us(1000);
+    result = read_once(id, addr, n, out);
+    static int64_t last_log;
+    int64_t now = esp_timer_get_time();
+    if (!last_log || now - last_log >= 1000000) {
+        ESP_LOGW("servo", "id=%u addr=%u read retry: %s (reason=%u; 1=timeout 2=checksum 3=status 4=UART)",
+                 id, addr, result ? "recovered" : "failed", (unsigned)read_error);
+        last_log = now;
+    }
+    return result;
 }
 
 int servo_set_speed(uint8_t id, int16_t speed)

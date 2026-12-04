@@ -147,7 +147,7 @@ int net_accept_pending(void)
     if (listen_sock < 0) return -1;
     int fd = accept(listen_sock, NULL, NULL);
     if (fd < 0) return -1;
-    if (!web_claim_tcp()) { close(fd); return -1; }
+    if (drive_fault() || !web_claim_tcp()) { close(fd); return -1; }
     if (fcntl(fd, F_SETFL, O_NONBLOCK) < 0) { close(fd); web_release_tcp(); return -1; }
     line_len = 0;
     discard_line = reply_failed = false;

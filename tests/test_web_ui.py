@@ -19,7 +19,7 @@ async def main():
             pass
     server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    state = dict(owner=False, locked=False, offline=False, delay_claim=False)
+    state = dict(owner=False, locked=False, offline=False, delay_claim=False, fault=0)
     commands, errors = [], []
     async def api(route):
         if state['offline']:
@@ -29,7 +29,7 @@ async def main():
         code, data = 200, {'ok': True}
         if path == 'status':
             wheel = dict(valid=True, voltage=123, temperature=31, position=1200, speed=0)
-            data = dict(fault=0, owner=state['owner'], locked=state['locked'], tcp=False,
+            data = dict(fault=state['fault'], owner=state['owner'], locked=state['locked'], tcp=False,
                         bench=True, left=wheel, right=wheel)
         elif path == 'session':
             state.update(owner=True, locked=False)
@@ -110,6 +110,20 @@ async def main():
         assert await page.locator('#enable').is_disabled()
         print('PASS: another controller disables claim button')
         state['owner'] = False
+        await page.wait_for_timeout(600)
+        await page.locator('#enable').click()
+        await page.wait_for_function("document.getElementById('pad').getAttribute('aria-disabled')==='false'")
+        state.update(fault=3, owner=False)
+        await page.wait_for_timeout(650)
+        assert await page.locator('#enable').is_disabled()
+        assert await page.locator('#pad').get_attribute('aria-disabled') == 'true'
+        assert '等待舵机通信稳定' in await page.locator('#sessionHint').inner_text()
+        state['fault'] = 0
+        await page.wait_for_timeout(650)
+        assert not await page.locator('#enable').is_disabled()
+        assert await page.locator('#pad').get_attribute('aria-disabled') == 'true'
+        assert '通信已恢复' in await page.locator('#sessionTitle').inner_text()
+        print('PASS: chassis fault disarms; stable recovery permits explicit re-enable only')
         await page.set_viewport_size({'width':1280,'height':900})
         await page.wait_for_timeout(600)
         await page.screenshot(path=str(ROOT/'build/web-desktop.png'), full_page=True)

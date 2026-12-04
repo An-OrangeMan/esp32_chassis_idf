@@ -36,6 +36,13 @@ void app_main(void)
         web_update();
 
         /* 接受 / 处理客户端 */
+        if (client_fd >= 0 && drive_fault()) {
+            close(client_fd);
+            client_fd = -1;
+            drive_stop();
+            web_release_tcp();
+            ESP_LOGW(TAG, "fault: TCP control released; reconnect after recovery");
+        }
         if (client_fd < 0) {
             client_fd = net_accept_pending();
         }

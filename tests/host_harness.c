@@ -14,6 +14,7 @@ static int fragment, error_status, no_reply, truncate_reply, corrupt;
 static int wrong_mode, hot_servo;
 static int speeds[3];
 static int total_write_bytes;
+static int dropped_reads, read_requests, torque_writes, bad_goal_readback;
 
 void *memcpy(void *dst, const void *src, size_t n) {
     uint8_t *d=dst; const uint8_t *s=src;
@@ -39,13 +40,18 @@ int uart_write_bytes(int port,const void *data,size_t n) {
     total_write_bytes += (int)n;
     if (p[4]==3 && p[5]==SMS_ADDR_GOAL_SPEED && p[2]<=2)
         speeds[p[2]]=servo_decode_speed(p[6]|((uint16_t)p[7]<<8));
-    if (p[4]!=2 || no_reply) return (int)n;
+    if (p[4]==3 && p[5]==SMS_ADDR_TORQUE_ENABLE) ++torque_writes;
+    if (p[4]!=2) return (int)n;
+    ++read_requests;
+    if (no_reply) return (int)n;
+    if (dropped_reads) { --dropped_reads; return (int)n; }
     rx[0]=rx[1]=255; rx[2]=p[2]; rx[3]=p[6]+2; rx[4]=(uint8_t)error_status;
     uint8_t sum=rx[2]+rx[3]+rx[4];
     for (int i=0;i<p[6];++i) {
         int addr=p[5]+i;
         rx[5+i]=addr==SMS_ADDR_MODE ? (wrong_mode ? 0 : 1) : addr==SMS_ADDR_PRESENT_TEMP ? (hot_servo==p[2] ? 70 : 25) :
-            addr==SMS_ADDR_PRESENT_VOLT ? 120 : addr==SMS_ADDR_TORQUE_ENABLE ? 1 : 0;
+            addr==SMS_ADDR_PRESENT_VOLT ? 120 : addr==SMS_ADDR_TORQUE_ENABLE ? 1 :
+            addr==SMS_ADDR_GOAL_SPEED ? bad_goal_readback : 0;
         sum+=rx[5+i];
     }
     rx[5+p[6]]=(uint8_t)(~sum) ^ (corrupt ? 1 : 0);
@@ -66,6 +72,7 @@ static void reset(void) {
     fragment=error_status=no_reply=truncate_reply=corrupt=0;
     wrong_mode=hot_servo=0;
     speeds[1]=speeds[2]=0; total_write_bytes=0;
+    dropped_reads=read_requests=torque_writes=bad_goal_readback=0;
 }
 TEST test_valid_frame(void) { reset(); uint8_t d=0; return !(servo_read(1,63,1,&d)==1 && d==25); }
 TEST test_error_frame(void) { reset(); error_status=4; uint8_t d=99; return servo_read(1,63,1,&d)!=0 || d!=99; }
@@ -95,6 +102,56 @@ TEST test_invalid_lengths(void) { reset(); uint8_t d[32]; return servo_read(1,56
 TEST test_wrong_mode(void) { reset(); wrong_mode=1; drive_init(); drive_set_wheel(1000,1000); clock_us+=200000; drive_update(200000); return !drive_fault() || speeds[1]!=0 || speeds[2]!=0; }
 TEST test_overtemperature(void) { moving(); hot_servo=2; drive_health_check(); return !(drive_fault() & 8) || speeds[1]!=0 || speeds[2]!=0; }
 TEST test_fault_latched(void) { moving(); no_reply=1; drive_health_check(); no_reply=0; drive_health_check(); drive_set_wheel(1000,1000); clock_us+=200000; drive_update(200000); return !drive_fault() || speeds[1]!=0 || speeds[2]!=0; }
+static void healthy_polls(int count) {
+    for (int i=0; i<count; ++i) { clock_us+=100000; drive_health_check(); }
+}
+TEST test_read_retry(void) {
+    reset(); dropped_reads=1; uint8_t d=99;
+    return servo_read(1,63,1,&d)!=1 || d!=25 || read_requests!=2;
+}
+TEST test_communication_recovery(void) {
+    moving(); no_reply=1; drive_health_check();
+    if (!drive_fault() || speeds[1] || speeds[2]) return 1;
+    no_reply=0; healthy_polls(3);
+    if (!drive_fault()) return 2;
+    healthy_polls(5);
+    if (drive_fault()) return 3;
+    clock_us+=20000; drive_update(20000);
+    if (speeds[1] || speeds[2]) return 4; /* Old motion must not restart. */
+    drive_set_wheel(150,-150); clock_us+=50000; drive_update(50000);
+    return speeds[1]!=150 || speeds[2]!=-150;
+}
+TEST test_delayed_power(void) {
+    reset(); no_reply=1; drive_init();
+    if (!drive_fault() || torque_writes) return 1;
+    no_reply=0; healthy_polls(8);
+    return drive_fault()!=0 || torque_writes!=2 || speeds[1] || speeds[2];
+}
+TEST test_unstable_recovery(void) {
+    moving(); no_reply=1; drive_health_check(); no_reply=0;
+    healthy_polls(4); no_reply=1; drive_health_check(); no_reply=0;
+    healthy_polls(3);
+    if (!drive_fault()) return 1;
+    healthy_polls(5); return drive_fault()!=0;
+}
+TEST test_recovery_rechecks_mode(void) {
+    moving(); no_reply=1; drive_health_check(); no_reply=0; wrong_mode=1;
+    healthy_polls(8);
+    if (!(drive_fault() & 0x30)) return 1;
+    wrong_mode=0; healthy_polls(8); return !drive_fault();
+}
+TEST test_recovery_zero_readback(void) {
+    moving(); no_reply=1; drive_health_check(); no_reply=0; bad_goal_readback=1;
+    healthy_polls(8); return !(drive_fault() & 0x40) || speeds[1] || speeds[2];
+}
+TEST test_servo_error_latched(void) {
+    moving(); error_status=4; drive_health_check(); error_status=0;
+    healthy_polls(10); return !drive_fault() || speeds[1] || speeds[2];
+}
+TEST test_temperature_latched(void) {
+    moving(); hot_servo=2; drive_health_check(); hot_servo=0;
+    healthy_polls(10); return !(drive_fault() & 8) || speeds[1] || speeds[2];
+}
 TEST test_speed_encoding(void) { return (uint16_t)servo_encode_speed(-150)!=0x8096 || servo_decode_speed(0x8096)!=-150 || servo_decode_speed((uint16_t)servo_encode_speed(50000))!=32767; }
 TEST test_commands(void) {
     command_t cmd;
