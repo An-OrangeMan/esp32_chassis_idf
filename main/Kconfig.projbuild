@@ -1,0 +1,10 @@
+menu "Chassis bench configuration"
+    config CHASSIS_ALLOW_VOLTAGE_ALARM
+        bool "Accept voltage-only servo alarm during bench testing"
+        default n
+        help
+            Accept checksum-valid replies with status 0x01. All other error bits
+            still fail the transaction. This does not change servo EEPROM or
+            disable protection inside the servo. Enable only for an explicitly
+            requested bench test; default configurations reject this alarm.
+endmenu

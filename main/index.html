@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c1217">
+<title>CHASSIS · 底盘遥控</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1217;--card:#151e25;--line:#2a353e;--text:#f0f4f5;--muted:#91a0ac;--lime:#c7f975;--red:#ff7c78}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;-webkit-tap-highlight-color:transparent}button,input{font:inherit}button{cursor:pointer}button:disabled{cursor:default;opacity:.45}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-offset:4px}button{touch-action:manipulation}a{color:var(--muted);text-decoration:none}.shell{max-width:980px;margin:auto;padding:0 22px 30px;padding-bottom:max(30px,env(safe-area-inset-bottom))}header{height:78px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}.brand{font-size:14px;font-weight:850;letter-spacing:3px;display:flex;align-items:center;gap:12px}.brand-icon{width:25px;height:25px;border:2px solid var(--lime);border-radius:7px;display:grid;place-items:center;transform:rotate(-12deg)}.brand-icon:after{content:"";width:7px;height:7px;background:var(--lime);border-radius:50%}.badge{font-size:12px;display:flex;align-items:center;gap:7px;color:var(--muted)}.dot{width:7px;height:7px;background:#77848e;border-radius:50%}.badge.online{color:var(--lime)}.online .dot{background:var(--lime);box-shadow:0 0 12px #c7f97550}.intro{padding:24px 0 20px;display:flex;justify-content:space-between;align-items:end}.eyebrow{font-size:10px;color:var(--lime);letter-spacing:2px;font-weight:700;margin:0 0 6px}.intro h1{font-size:30px;letter-spacing:-1px;margin:0;font-weight:650}.intro p{font-size:12px;color:var(--muted);margin:7px 0 0}.device-mark{font:12px monospace;color:var(--muted)}.session{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#1b2729;border:1px solid #35463c;border-radius:14px;padding:12px 15px;margin-bottom:16px}.session-label{font-size:13px;font-weight:650}.session-sub{color:var(--muted);font-size:11px;margin-top:3px}.enable{background:var(--lime);border:0;color:#14200b;font-size:13px;font-weight:750;border-radius:9px;padding:12px 17px;white-space:nowrap}.layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}.card-top{display:flex;justify-content:space-between;align-items:center}.card-title{font-size:13px;font-weight:650;margin:0}.mini{font-size:10px;color:var(--muted);letter-spacing:.5px}.control-state{font-size:11px;color:var(--lime);background:#c7f97510;border:1px solid #c7f97530;padding:4px 8px;border-radius:20px}.pad{width:min(100%,280px);aspect-ratio:1;margin:16px auto 8px;border:1px solid #35424a;border-radius:50%;position:relative;background:radial-gradient(circle at center,#26332f 0,#19242b 53%,#131c23 72%);touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}.pad:before{content:"";position:absolute;inset:15%;border:1px dashed #4b5c5b;border-radius:50%;opacity:.65}.pad:after{content:"";position:absolute;inset:32%;border:1px solid #435149;border-radius:50%;opacity:.6}.axis-x,.axis-y{position:absolute;opacity:.25;background:#a6b4b5;pointer-events:none}.axis-x{height:1px;left:12%;right:12%;top:50%}.axis-y{width:1px;top:12%;bottom:12%;left:50%}.direction{position:absolute;font-size:13px;color:#9eaeab;z-index:1;pointer-events:none}.north{top:12px;left:50%;transform:translateX(-50%)}.south{bottom:12px;left:50%;transform:translateX(-50%)}.west{left:16px;top:50%;transform:translateY(-50%)}.east{right:16px;top:50%;transform:translateY(-50%)}.knob{position:absolute;left:50%;top:50%;width:78px;height:78px;margin:-39px;border-radius:50%;background:linear-gradient(145deg,#d7ff99,#a7d45e);box-shadow:0 8px 24px #0008,inset 0 1px 2px #fff8;border:1px solid #e1ffad;z-index:2;display:grid;place-items:center;pointer-events:none;color:#384e26;font-size:25px;font-weight:300}.pad[aria-disabled=true] .knob{background:linear-gradient(145deg,#596961,#3b4c41);border-color:#5a6d5b;color:#a6b9a2}.hint{text-align:center;font-size:12px;color:var(--muted);min-height:18px;margin:8px 0 18px}.speed-row{display:flex;justify-content:space-between;align-items:center;margin:0 0 8px;font-size:12px}.speed-number{color:var(--lime);font-variant-numeric:tabular-nums}.range{width:100%;accent-color:var(--lime);height:24px;margin:0;cursor:pointer}.range-labels{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;margin-top:3px}.stop{display:flex;justify-content:center;align-items:center;gap:11px;width:100%;height:62px;margin-top:14px;border:1px solid #bc514e;background:#452326;color:#ffb7b4;border-radius:13px;font-size:17px;font-weight:750;letter-spacing:2px}.stop:active{background:#7a3032}.stop-symbol{width:16px;height:16px;background:var(--red);border-radius:3px}.aside{display:grid;gap:16px}.telemetry-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:17px}.live-label{font-size:10px;color:var(--muted)}.wheel-head{display:flex;justify-content:space-between;margin:12px 0;font-size:12px}.wheel-status{color:var(--lime);font-size:10px}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--line)}.metric label{display:block;color:var(--muted);font-size:11px;margin-bottom:6px}.metric strong{font-size:29px;font-weight:500;letter-spacing:-1px;font-variant-numeric:tabular-nums}.unit{font-size:12px;color:var(--muted);margin-left:4px}.wheel-secondary{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin:10px 0 18px}.wheel-secondary:last-child{margin-bottom:0}.note{border-radius:12px;border:1px solid #625532;background:#302a1c;color:#d9c286;font-size:11px;padding:11px 13px;line-height:1.6}.note[hidden]{display:none}.howto{display:flex;gap:11px;align-items:start;color:var(--muted);font-size:12px;line-height:1.8;padding:0 3px}.howto-icon{display:grid;place-items:center;width:20px;height:20px;border:1px solid #52606a;border-radius:50%;font-size:11px;flex-shrink:0;margin-top:3px}.footer{display:flex;justify-content:space-between;gap:10px;margin-top:23px;border-top:1px solid var(--line);padding-top:14px;color:#6e7e89;font-size:10px}.alert{color:var(--red)}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+@media(max-width:650px){.shell{padding:0 16px 26px}header{height:62px}.intro{padding:18px 0 16px}.intro h1{font-size:27px}.layout{grid-template-columns:1fr;gap:18px}.card{padding:16px}.pad{width:238px;margin-top:12px;margin-bottom:6px}.hint{margin:7px 0 14px}.session{margin-bottom:12px;padding:10px 12px}.device-mark{font-size:10px}.aside .card{padding:18px}.footer{margin-top:18px}.stop{height:58px;margin-top:12px}.intro p{font-size:11px}.metrics{gap:20px}.telemetry-title{margin-bottom:12px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header><div class="brand"><span class="brand-icon" aria-hidden="true"></span>CHASSIS</div><div id="connection" class="badge" role="status"><span class="dot"></span><span id="connectionText">正在连接</span></div></header>
+<div class="intro"><div><p class="eyebrow">DRIVE / 01</p><h1>让方向，尽在掌握。</h1><p>双轮差速底盘 · 轻推摇杆，松手即停</p></div><span class="device-mark">ESP32-S3</span></div>
+<div class="session"><div><div id="sessionTitle" class="session-label">准备连接底盘</div><div id="sessionHint" class="session-sub">确认连接 chassis 热点</div></div><button id="enable" class="enable" disabled>启用遥控</button></div>
+<main class="layout">
+<section aria-label="底盘控制"><div class="card"><div class="card-top"><h2 class="card-title">方向控制</h2><span id="controlState" class="control-state">待机</span></div>
+<div id="pad" class="pad" role="application" aria-label="方向摇杆：向上前进，向下后退，左右转向，松手停车" aria-disabled="true"><span class="axis-x"></span><span class="axis-y"></span><span class="direction north">↑</span><span class="direction south">↓</span><span class="direction west">←</span><span class="direction east">→</span><div id="knob" class="knob">＋</div></div>
+<p id="hint" class="hint">先启用遥控，再按住摇杆</p><div class="speed-row"><label for="speed">速度上限</label><span class="speed-number"><strong id="speedValue">10</strong> %</span></div><input id="speed" class="range" type="range" min="5" max="100" step="5" value="10" aria-label="速度上限百分比"><div class="range-labels"><span>慢速 · 精细控制</span><span>快速</span></div></div>
+<button id="stop" class="stop"><span class="stop-symbol" aria-hidden="true"></span>急停<span class="sr-only">，停止双轮并解除遥控</span></button></section>
+<aside class="aside"><section id="telemetry" class="card" aria-label="舵机状态"><div class="telemetry-title"><h2 class="card-title">底盘状态</h2><span id="updated" class="live-label">等待数据</span></div>
+<div class="wheel-head"><span>左轮 <span class="mini">/ L</span></span><span id="leftState" class="wheel-status">—</span></div><div class="metrics"><div class="metric"><label>供电电压</label><strong id="leftVoltage">—</strong><span class="unit">V</span></div><div class="metric"><label>舵机温度</label><strong id="leftTemp">—</strong><span class="unit">℃</span></div></div><div class="wheel-secondary"><span>位置 <span id="leftPosition">—</span></span><span>反馈速度 <span id="leftSpeed">—</span> 步/秒</span></div>
+<div class="wheel-head"><span>右轮 <span class="mini">/ R</span></span><span id="rightState" class="wheel-status">—</span></div><div class="metrics"><div class="metric"><label>供电电压</label><strong id="rightVoltage">—</strong><span class="unit">V</span></div><div class="metric"><label>舵机温度</label><strong id="rightTemp">—</strong><span class="unit">℃</span></div></div><div class="wheel-secondary"><span>位置 <span id="rightPosition">—</span></span><span>反馈速度 <span id="rightSpeed">—</span> 步/秒</span></div></section>
+<div id="bench" class="note" hidden>台架模式 · 电压报警放行已开启</div>
+<div class="howto"><span class="howto-icon">i</span><div>按住摇杆移动，松手停车。<br>切到后台或连接中断后自动停车，返回页面需重新启用遥控。</div></div></aside>
+</main><footer class="footer"><span>CHASSIS · 本地无线控制</span><span id="faultText">未连接</span></footer>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+let token=null,sequence=0,active=false,pointer=null,forward=0,turn=0,requestBusy=false,claimBusy=false;
+let online=false,latest=null,lastAck=0,notice='',generation=0;
+const pad=$('pad'),knob=$('knob');
+function center(){active=false;pointer=null;forward=turn=0;knob.style.transform='translate(0px,0px)';$('controlState').textContent=token?'已就绪':'待机';}
+function render(){
+  const mine=!!token,blocked=latest&&(latest.owner||latest.tcp)&&!mine;
+  $('connection').className='badge'+(online?' online':'');$('connectionText').textContent=online?'底盘在线':'连接中断';
+  $('enable').disabled=claimBusy||!online||!!latest?.fault||blocked;
+  $('enable').textContent=mine?'结束遥控':blocked?'已被占用':'启用遥控';
+  pad.setAttribute('aria-disabled',String(!mine));
+  $('sessionTitle').textContent=notice||(mine?'遥控已就绪':latest?.fault?'底盘故障':blocked?'其他控制端正在使用':latest?.locked?'已急停':'底盘已连接');
+  $('sessionHint').textContent=mine?'按住摇杆开始移动':!online?'连接 chassis 热点后重试':latest?.fault?'请检查底盘，排除故障后复位':blocked?'结束其他控制连接后再启用':'点击启用遥控，接管底盘';
+  $('hint').textContent=mine?'按住移动 · 松手停车':'先启用遥控，再按住摇杆';
+}
+async function send(command,urgent=false){
+  if(!token)return;
+  const mine=token,seq=++sequence,controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),400);
+  try{
+    const response=await fetch('/api/command',{method:'POST',headers:{'Content-Type':'text/plain'},body:`${mine} ${seq} ${command}`,signal:controller.signal,keepalive:urgent});
+    const result=await response.json();
+    if(token!==mine)return;
+    if(response.ok){lastAck=performance.now();return;}
+    if(result.error==='stale')return;
+    release('控制已解除');
+  }catch(e){if(token===mine){online=false;release('控制连接中断');}}
+  finally{clearTimeout(timer);}
+}
+function release(message='已结束遥控'){
+  generation++;
+  const old=token;
+  if(old){const body=`${old} ${++sequence} R`;const blob=new Blob([body],{type:'text/plain'});if(!navigator.sendBeacon('/api/command',blob))fetch('/api/command',{method:'POST',body,keepalive:true}).catch(()=>{});}
+  token=null;center();notice=message;render();
+}
+function stopGesture(){if(!active)return;center();send('S',true);render();}
+async function enable(){
+  if(token){release();return;}
+  if(claimBusy||!online)return;claimBusy=true;notice='';const attempt=++generation;render();
+  try{
+    const response=await fetch('/api/session',{method:'POST',signal:AbortSignal.timeout(1500)}),result=await response.json();
+    if(!response.ok)throw new Error(result.error==='busy'?'其他控制端正在使用':'底盘暂不可控制');
+    if(attempt!==generation){fetch('/api/command',{method:'POST',body:`${result.token} 1 R`,keepalive:true}).catch(()=>{});return;}
+    token=result.token;sequence=0;lastAck=performance.now();center();
+    if(document.hidden){release('页面已离开');return;}
+    await send('S');
+  }catch(e){notice=e.message==='其他控制端正在使用'?e.message:'无法启用，请检查连接';}
+  finally{claimBusy=false;render();}
+}
+function move(event){
+  if(!token||event.pointerId!==pointer)return;
+  const box=pad.getBoundingClientRect(),radius=box.width*.31;
+  let dx=event.clientX-(box.left+box.width/2),dy=event.clientY-(box.top+box.height/2);
+  const length=Math.hypot(dx,dy);if(length>radius){dx*=radius/length;dy*=radius/length;}
+  if(Math.hypot(dx,dy)<radius*.08){dx=dy=0;}
+  knob.style.transform=`translate(${dx}px,${dy}px)`;
+  const limit=Number($('speed').value);forward=Math.round(-dy/radius*limit);turn=Math.round(dx/radius*limit);
+  $('controlState').textContent=forward===0&&turn===0?'已就绪':forward>0?'前进':forward<0?'后退':turn>0?'右转':'左转';
+}
+pad.addEventListener('pointerdown',e=>{if(!token||active||e.button!==0)return;e.preventDefault();pointer=e.pointerId;active=true;pad.setPointerCapture(pointer);move(e);send(`J ${forward} ${turn}`);});
+pad.addEventListener('pointermove',move);
+for(const name of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(name,e=>{if(e.pointerId===pointer)stopGesture();});
+$('speed').addEventListener('input',()=>{$('speedValue').textContent=$('speed').value;stopGesture();});
+$('enable').addEventListener('click',enable);
+$('stop').addEventListener('click',()=>{release('已急停');fetch('/api/stop',{method:'POST',keepalive:true}).catch(()=>{});});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)release('页面已离开，遥控已解除');});
+window.addEventListener('blur',()=>release('页面已离开，遥控已解除'));
+window.addEventListener('pagehide',()=>release());
+window.addEventListener('offline',()=>{online=false;release('网络已断开');});
+document.addEventListener('keydown',e=>{if(e.code==='Escape'||e.code==='Space'){e.preventDefault();$('stop').click();}});
+setInterval(async()=>{
+  if(!token||document.hidden)return;
+  if(performance.now()-lastAck>500){online=false;release('控制连接中断');return;}
+  if(requestBusy)return;requestBusy=true;
+  try{await send(active?`J ${forward} ${turn}`:'S');}finally{requestBusy=false;}
+},100);
+let polling=false;
+async function poll(){
+  if(polling||document.hidden)return;polling=true;
+  const observedToken=token;
+  try{
+    const response=await fetch('/api/status',{cache:'no-store',signal:AbortSignal.timeout(1200)});
+    if(!response.ok)throw new Error('status');latest=await response.json();online=true;
+    if(token&&token===observedToken&&(!latest.owner||latest.fault))release(latest.fault?'底盘故障，遥控已解除':'控制连接已失效');
+    for(const side of ['left','right']){const s=latest[side];$(side+'State').textContent=s.valid?'通信正常':'通信异常';$(side+'State').className='wheel-status'+(s.valid?'':' alert');$(side+'Voltage').textContent=s.valid?(s.voltage/10).toFixed(1):'—';$(side+'Temp').textContent=s.valid?s.temperature:'—';$(side+'Position').textContent=s.valid?s.position:'—';$(side+'Speed').textContent=s.valid?s.speed:'—';}
+    $('bench').hidden=!latest.bench;$('updated').textContent='实时更新';
+    $('faultText').textContent=latest.fault?`故障码 ${latest.fault}`:latest.locked?'急停锁定':'底盘通信正常';
+    render();
+  }catch(e){online=false;$('updated').textContent='数据已断开';if(token)release('网络已断开');render();}
+  finally{polling=false;}
+}
+poll();setInterval(poll,500);
+</script>
+</body></html>
